@@ -3,15 +3,13 @@ services:
     name: work2win-technologies
     runtime: python
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: python manage.py migrate && gunicorn --bind 0.0.0.0:$PORT work2win.wsgi:application
+    startCommand: gunicorn --bind 0.0.0.0:$PORT work2win.wsgi:application
     envVars:
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_URL
+      - key: RESEND_API_KEY
         sync: false
-      - key: SUPABASE_URL
+      - key: FROM_EMAIL
         sync: false
-      - key: SUPABASE_SECRET_KEY
-        sync: false
-      - key: SUPABASE_STORAGE_BUCKET
+      - key: ADMIN_EMAIL
         sync: false

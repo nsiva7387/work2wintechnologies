@@ -1,47 +1,99 @@
 import json
+import logging
+import os
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import Q
-from django.http import FileResponse, Http404, JsonResponse
-from django.shortcuts import get_object_or_404, render
-from django.utils import timezone
+from django.http import Http404, JsonResponse
+from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
-from .models import Announcement, Course, Registration, StudentFeedback
+
+logger = logging.getLogger(__name__)
+
+# Public course catalogue is static so the site does not need a database.
+COURSES = [
+    {"name": "Data Analyst", "description": "Learn Excel, SQL, Power BI and practical data analysis for business reporting."},
+    {"name": "Data Science", "description": "Build data science foundations using Python, statistics and machine learning concepts."},
+    {"name": "Python Programming", "description": "Learn Python from fundamentals to real-world programming projects."},
+    {"name": "Python Full Stack", "description": "Build complete web applications with Python, Django, HTML, CSS and JavaScript."},
+    {"name": "Java Programming", "description": "Develop strong Java programming skills with object-oriented concepts and projects."},
+    {"name": "Java Full Stack", "description": "Learn Java, web development, databases and full-stack application development."},
+    {"name": "MySQL", "description": "Design databases and write SQL queries for practical applications."},
+    {"name": "Excel & Power BI", "description": "Create advanced spreadsheets, reports, dashboards and business insights."},
+    {"name": "HTML, CSS & JavaScript", "description": "Create responsive, interactive websites from the ground up."},
+    {"name": "React JS", "description": "Build modern component-based user interfaces with React."},
+]
+
+
+def _send_registration_email(details):
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    from_email = os.getenv("FROM_EMAIL", "").strip()
+    if not api_key or not from_email:
+        logger.error("Registration email is unavailable: RESEND_API_KEY or FROM_EMAIL is missing.")
+        return False
+
+    lines = [
+        "A new enquiry was submitted on the Work2Win Technologies website.",
+        "",
+        f"Name: {details['name']}",
+        f"Mobile number: {details['phone']}",
+        f"WhatsApp number: {details['whatsapp'] or 'Not provided'}",
+        f"Email: {details['email'] or 'Not provided'}",
+        f"Course: {details['course'] or 'Not specified'}",
+        "",
+        "Message:",
+        details["message"] or "No message provided.",
+    ]
+    payload = {
+        "from": from_email,
+        "to": [os.getenv("ADMIN_EMAIL", "work2wintechnologies@gmail.com")],
+        "subject": f"Website enquiry from {details['name']}",
+        "text": "\n".join(lines),
+    }
+    if details["email"]:
+        payload["reply_to"] = details["email"]
+
+    request = Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=12) as response:
+            return 200 <= response.status < 300
+    except (HTTPError, URLError, TimeoutError, OSError) as error:
+        logger.error("Registration email delivery failed: %s", error)
+        return False
 
 def home(request):
-    now = timezone.now()
-    latest_review = StudentFeedback.objects.filter(approved=True).exclude(video_file="").select_related("course").first()
-    return render(request, "index.html", {"courses": Course.objects.filter(active=True, published=True, archived=False), "announcement": Announcement.objects.filter(active=True, publish_from__lte=now).filter(Q(publish_until__isnull=True) | Q(publish_until__gte=now)).first(), "latest_review": latest_review})
+    return render(request, "index.html", {"courses": COURSES, "announcement": None, "latest_review": None})
 
 
 def announcement_list(request):
-    now = timezone.now()
-    posts = Announcement.objects.filter(active=True, publish_from__lte=now).filter(Q(publish_until__isnull=True) | Q(publish_until__gte=now))
-    return render(request, "announcements/list.html", {"posts": posts})
+    return render(request, "announcements/list.html", {"posts": []})
 
 
 def announcement_detail(request, announcement_id):
-    now = timezone.now()
-    post = get_object_or_404(Announcement.objects.filter(active=True, publish_from__lte=now).filter(Q(publish_until__isnull=True) | Q(publish_until__gte=now)), pk=announcement_id)
-    return render(request, "announcements/detail.html", {"post": post})
+    raise Http404
 
 
 def announcement_poster(request, announcement_id):
-    post = get_object_or_404(Announcement, pk=announcement_id, active=True)
-    if not post.poster:
-        raise Http404
-    return FileResponse(post.poster.open("rb"))
+    raise Http404
 
 
 def feedback_list(request):
-    reviews = StudentFeedback.objects.filter(approved=True).select_related("course")
-    return render(request, "feedback/list.html", {"reviews": reviews})
+    return render(request, "feedback/list.html", {"reviews": []})
 
 @csrf_exempt
 def public_registration(request):
     if request.method != "POST": return JsonResponse({"success": False, "message": "POST required."}, status=405)
     try: data = json.loads(request.body)
     except (TypeError, ValueError): return JsonResponse({"success": False, "message": "Please send valid details."}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({"success": False, "message": "Please send valid details."}, status=400)
     clean = {key: str(data.get(key, "")).strip() for key in ("name", "phone", "whatsapp", "email", "course", "message")}
     clean["phone"] = clean["phone"] or clean["whatsapp"]
     errors = {}
@@ -53,7 +105,6 @@ def public_registration(request):
         except ValidationError: errors["email"] = "Enter a valid email address."
     if len(clean["message"]) > 1000: errors["message"] = "Description must be 1,000 characters or fewer."
     if errors: return JsonResponse({"success": False, "message": "Please correct the highlighted fields.", "errors": errors}, status=400)
-    duplicate = Registration.objects.filter(name__iexact=clean["name"], phone=clean["phone"], course=clean["course"], status=Registration.Status.NEW).exists()
-    if duplicate: return JsonResponse({"success": True, "message": "We already received your registration and will contact you shortly."})
-    Registration.objects.create(**clean)
-    return JsonResponse({"success": True, "message": "Thanks! Your registration has been received."}, status=201)
+    if not _send_registration_email(clean):
+        return JsonResponse({"success": False, "message": "We could not send your enquiry right now. Please contact us on WhatsApp or by email."}, status=503)
+    return JsonResponse({"success": True, "message": "Thanks! Your details were sent to Work2Win Technologies. We will contact you shortly."}, status=200)
