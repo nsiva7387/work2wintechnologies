@@ -4,6 +4,8 @@ This Django site is designed to run on Vercel without an external database. Cour
 
 ## Run locally
 
+Copy `.env.example` to `.env` and fill in the Resend API key and verified sender address. The settings load `.env` locally; environment variables configured in Vercel take precedence.
+
 ```text
 .venv\Scripts\python manage.py runserver
 ```
