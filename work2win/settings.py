@@ -4,8 +4,27 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv("SECRET_KEY", "development-only-change-me")
-DEBUG = os.getenv("DEBUG", "1") == "1"
-ALLOWED_HOSTS = ["testserver", *[host for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if host]]
+DEBUG = os.getenv("DEBUG", "0") == "1"
+ALLOWED_HOSTS = [
+    "testserver",
+    ".vercel.app",
+    *[
+        host.strip()
+        for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+        if host.strip()
+    ],
+]
+CSRF_TRUSTED_ORIGINS = [
+    "https://*.vercel.app",
+    *[
+        origin.strip()
+        for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+        if origin.strip()
+    ],
+]
+if os.getenv("VERCEL_URL"):
+    CSRF_TRUSTED_ORIGINS.append(f"https://{os.environ['VERCEL_URL']}")
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
