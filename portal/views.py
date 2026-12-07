@@ -38,7 +38,7 @@ def _send_registration_email(details):
         from_email = "Work2Win Technologies <onboarding@resend.dev>"
     if not api_key:
         logger.error("Registration email is unavailable: RESEND_API_KEY is missing.")
-        return False
+        return False, "missing_api_key"
 
     lines = [
         "A new enquiry was submitted on the Work2Win Technologies website.",
@@ -73,14 +73,16 @@ def _send_registration_email(details):
     )
     try:
         with urlopen(request, timeout=12) as response:
-            return 200 <= response.status < 300
+            return 200 <= response.status < 300, "" if 200 <= response.status < 300 else f"provider_http_{response.status}"
     except HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")[:500]
         logger.error("Registration email delivery failed (HTTP %s): %s", error.code, detail)
-        return False
+        if "error code: 1010" in detail.lower():
+            return False, "cloudflare_1010"
+        return False, f"provider_http_{error.code}"
     except (URLError, TimeoutError, OSError) as error:
         logger.error("Registration email delivery failed: %s", error)
-        return False
+        return False, "network_error"
 
 def home(request):
     return render(request, "index.html", {"courses": COURSES, "announcement": None, "latest_review": None})
@@ -119,6 +121,15 @@ def public_registration(request):
         except ValidationError: errors["email"] = "Enter a valid email address."
     if len(clean["message"]) > 1000: errors["message"] = "Description must be 1,000 characters or fewer."
     if errors: return JsonResponse({"success": False, "message": "Please correct the highlighted fields.", "errors": errors}, status=400)
-    if not _send_registration_email(clean):
-        return JsonResponse({"success": False, "message": "We could not send your enquiry right now. Please contact us on WhatsApp or by email."}, status=503)
+    email_sent, email_error = _send_registration_email(clean)
+    if not email_sent:
+        messages = {
+            "missing_api_key": "Email is not configured on this deployment. Add RESEND_API_KEY in Vercel settings.",
+            "cloudflare_1010": "Resend blocked this server request (Cloudflare 1010). The deployment may not include the latest email fix.",
+            "provider_http_403": "Resend rejected this request. Check the API key permissions and sender configuration.",
+            "provider_http_422": "Resend rejected the sender or recipient. Check FROM_EMAIL and ADMIN_EMAIL.",
+            "network_error": "This server could not connect to Resend. Check the deployment's outbound network access.",
+        }
+        message = messages.get(email_error, f"Email delivery failed ({email_error}). Please contact us on WhatsApp or by email.")
+        return JsonResponse({"success": False, "message": message, "code": email_error}, status=503)
     return JsonResponse({"success": True, "message": "Thanks! Your details were sent to Work2Win Technologies. We will contact you shortly."}, status=200)
