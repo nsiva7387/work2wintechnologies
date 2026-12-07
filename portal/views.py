@@ -58,13 +58,21 @@ def _send_registration_email(details):
     request = Request(
         "https://api.resend.com/emails",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "Work2WinWebsite/1.0",
+        },
         method="POST",
     )
     try:
         with urlopen(request, timeout=12) as response:
             return 200 <= response.status < 300
-    except (HTTPError, URLError, TimeoutError, OSError) as error:
+    except HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")[:500]
+        logger.error("Registration email delivery failed (HTTP %s): %s", error.code, detail)
+        return False
+    except (URLError, TimeoutError, OSError) as error:
         logger.error("Registration email delivery failed: %s", error)
         return False
 
