@@ -19,7 +19,7 @@ Set these Production environment variables in **Project Settings → Environment
 - `SECRET_KEY`: a long, random Django secret.
 - `DEBUG`: `0`.
 - `RESEND_API_KEY`: an API key from Resend.
-- `FROM_EMAIL`: a sender address verified in Resend, for example `Work2Win Technologies <website@your-verified-domain.com>`.
+- `FROM_EMAIL`: preferably a sender address verified in Resend, for example `Work2Win Technologies <website@your-verified-domain.com>`. Gmail sender addresses automatically fall back to Resend's test sender.
 - `ADMIN_EMAIL`: optional; defaults to `work2wintechnologies@gmail.com`.
 
 The website uses WhatsApp and telephone links for direct contact. The registration and enquiry forms email the visitor's name, mobile and WhatsApp numbers, email address, selected course, and message. Resend must accept the sender address before submissions can be delivered.

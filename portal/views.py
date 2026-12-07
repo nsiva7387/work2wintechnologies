@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from email.utils import parseaddr
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -30,8 +31,13 @@ COURSES = [
 def _send_registration_email(details):
     api_key = os.getenv("RESEND_API_KEY", "").strip()
     from_email = os.getenv("FROM_EMAIL", "").strip()
-    if not api_key or not from_email:
-        logger.error("Registration email is unavailable: RESEND_API_KEY or FROM_EMAIL is missing.")
+    sender_address = parseaddr(from_email)[1]
+    if not from_email or sender_address.lower().endswith(("@gmail.com", "@googlemail.com")):
+        # Gmail addresses cannot be verified as sending domains in Resend.
+        # Use Resend's test sender until the owner configures a verified domain.
+        from_email = "Work2Win Technologies <onboarding@resend.dev>"
+    if not api_key:
+        logger.error("Registration email is unavailable: RESEND_API_KEY is missing.")
         return False
 
     lines = [
