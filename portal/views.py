@@ -7,7 +7,8 @@ from urllib.request import Request, urlopen
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import Http404, JsonResponse
+from django.conf import settings
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
 
@@ -85,11 +86,28 @@ def _send_registration_email(details):
         return False, "network_error"
 
 def home(request):
-    return render(request, "index.html", {"courses": COURSES, "announcement": None, "latest_review": None})
+    return render(request, "index.html", {
+        "courses": COURSES,
+        "announcement": None,
+        "latest_review": None,
+        "page_title": "Work2Win Technologies | IT Training Institute",
+        "page_description": (
+            "Work2Win Technologies offers professional IT training in Python, Python Full Stack, "
+            "Java, Data Analytics, SQL, MySQL, Excel, Power BI and other industry-relevant technologies."
+        ),
+        "canonical_url": f"{settings.SITE_URL}/",
+        "og_image": f"{settings.SITE_URL}/static/images/work2win-logo.jpeg",
+    })
 
 
 def announcement_list(request):
-    return render(request, "announcements/list.html", {"posts": []})
+    return render(request, "announcements/list.html", {
+        "posts": [],
+        "page_title": "New Courses & Announcements | Work2Win Technologies",
+        "page_description": "See course batch updates, new course announcements and institute news from Work2Win Technologies.",
+        "canonical_url": f"{settings.SITE_URL}/announcements/",
+        "og_image": f"{settings.SITE_URL}/static/images/work2win-logo.jpeg",
+    })
 
 
 def announcement_detail(request, announcement_id):
@@ -101,7 +119,24 @@ def announcement_poster(request, announcement_id):
 
 
 def feedback_list(request):
-    return render(request, "feedback/list.html", {"reviews": []})
+    return render(request, "feedback/list.html", {
+        "reviews": [],
+        "page_title": "Student Feedback | Work2Win Technologies",
+        "page_description": "Read student feedback about learning and training at Work2Win Technologies.",
+        "canonical_url": f"{settings.SITE_URL}/student-feedback/",
+        "og_image": f"{settings.SITE_URL}/static/images/work2win-logo.jpeg",
+    })
+
+
+def robots_txt(request):
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin/\n"
+        "Disallow: /api/\n"
+        f"Sitemap: {settings.SITE_URL}/sitemap.xml\n"
+    )
+    return HttpResponse(content, content_type="text/plain; charset=utf-8")
 
 @csrf_exempt
 def public_registration(request):

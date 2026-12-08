@@ -6,15 +6,35 @@
   <meta name="google-site-verification" content="8fHO6xizKzIO8NSIUN-C4TmlBuP1XC6lsxo9rex8BE0" />
   <meta name="google-site-verification" content="vNHf4C6yIMswPzAjacHOs3vJQisDioedQAhKWKSwFKA" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Work2Win Technologies provides practical and affordable IT and professional technology training.">
-  <meta property="og:title" content="Work2Win Technologies | IT & Professional Training Institute">
-  <meta property="og:description" content="Practical, affordable and career-focused technology training.">
-  <title>Work2Win Technologies | IT & Professional Training Institute</title>
+  <meta name="description" content="{{ page_description }}">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ og_image }}">
+  <title>{{ page_title }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
   <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      "name": "Work2Win Technologies",
+      "url": "{{ canonical_url|escapejs }}",
+      "logo": "{{ og_image|escapejs }}",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+91 6300157088",
+        "contactType": "customer service",
+        "availableLanguage": "English"
+      }
+    }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>

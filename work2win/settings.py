@@ -47,8 +47,11 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "django.contrib.staticfiles",
+    "django.contrib.sitemaps",
     "portal",
 ]
+SITE_DOMAIN = os.getenv("SITE_DOMAIN", "work2wintechnologies-26hy.vercel.app").strip().rstrip("/")
+SITE_URL = f"https://{SITE_DOMAIN}"
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
