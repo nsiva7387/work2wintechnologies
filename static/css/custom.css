@@ -24,6 +24,8 @@
 .contact-float.instagram { background:linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045); }
 .contact-float.instagram svg { fill:none; stroke:currentColor; stroke-width:2; }
 .contact-float.instagram svg circle:last-child { fill:currentColor; stroke:none; }
+.contact-float.linkedin { background:#0a66c2; }
+.contact-float.youtube { background:#ff0033; }
 .contact-float.whatsapp { position:static; background:#168e67; }
 .announcements { background:#fff6eb; }
 .announcement-card { display:grid; grid-template-columns:minmax(240px,.75fr) 1fr; gap:2.5rem; max-width:900px; margin:auto; padding:1.4rem; border:1px solid #f0c99c; border-radius:14px; background:#fff; box-shadow:0 12px 30px #794b2518; }
@@ -213,6 +215,10 @@
 .footer-contact { display:grid; gap:.15rem; margin:0; font-size:.82rem; font-style:normal; }
 .footer-contact a { color:#d3d9e0; text-decoration:none; }
 .footer-contact a:hover { color:#90ddd7; text-decoration:underline; }
+.footer-social { display:flex; flex-wrap:wrap; gap:.65rem; }
+.footer-social a { display:inline-flex; align-items:center; gap:.4rem; color:#d3d9e0; text-decoration:none; font-size:.82rem; font-weight:600; }
+.footer-social a:hover { color:#90ddd7; }
+.footer-social svg { width:20px; height:20px; fill:currentColor; }
 @keyframes course-drift { to { transform:translateX(-50%); } }
 @media (max-width:600px) { .moments-track figure { flex-basis:200px; width:200px; } .moments-track img,.moments-track video { height:125px; } .footer-contact { order:3; width:100%; } }
 @media (prefers-reduced-motion:reduce) { .course-track,.moments-track { animation:none; } .course-marquees,.moments-marquee { overflow-x:auto; mask-image:none; } }
